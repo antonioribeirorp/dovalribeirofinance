@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="theme-color" content="#0f0f0f">
+<title>Finanças Pessoal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #1a1a1a;
+  --bg3: #242424;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #f0f0f0;
+  --text2: #999;
+  --text3: #666;
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --purple: #a855f7;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden; }
+
+/* LAYOUT */
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.header { padding: 52px 20px 16px; background: var(--bg); border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.header-row { display: flex; align-items: center; justify-content: space-between; }
+.header h1 { font-size: 22px; font-weight: 600; }
+.header-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; padding-bottom: 100px; }
+.nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 0.5px solid var(--border); display: flex; padding: 8px 0 20px; z-index: 100; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; cursor: pointer; color: var(--text3); font-size: 10px; border: none; background: none; }
+.nav-item.active { color: var(--blue); }
+.nav-item i { font-size: 22px; }
+
+/* CARDS */
+.card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+
+/* METRICS GRID */
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.metric { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.metric-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.metric-value { font-size: 20px; font-weight: 600; }
+.metric-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+/* ROWS */
+.row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 0.5px solid var(--border); }
+.row:last-child { border-bottom: none; }
+.row-label { font-size: 14px; color: var(--text2); }
+.row-value { font-size: 14px; font-weight: 500; }
+
+/* COLORS */
+.green { color: var(--green); }
+.red { color: var(--red); }
+.amber { color: var(--amber); }
+.blue { color: var(--blue); }
+
+/* BAR */
+.bar-wrap { background: var(--bg3); border-radius: 4px; height: 6px; flex: 1; margin: 0 10px; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+
+/* ALERTS */
+.alert { display: flex; gap: 10px; padding: 12px; border-radius: var(--radius-sm); margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+.alert i { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-danger { background: rgba(239,68,68,.12); border: 0.5px solid rgba(239,68,68,.3); color: #fca5a5; }
+.alert-warning { background: rgba(245,158,11,.12); border: 0.5px solid rgba(245,158,11,.3); color: #fcd34d; }
+.alert-success { background: rgba(34,197,94,.12); border: 0.5px solid rgba(34,197,94,.3); color: #86efac; }
+.alert-info { background: rgba(59,130,246,.12); border: 0.5px solid rgba(59,130,246,.3); color: #93c5fd; }
+
+/* FORM */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-input, .form-select { width: 100%; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 11px 14px; color: var(--text); font-size: 15px; outline: none; appearance: none; -webkit-appearance: none; }
+.form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23666' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* BUTTONS */
+.btn { padding: 12px 20px; border-radius: var(--radius-sm); border: none; font-size: 15px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .15s; }
+.btn:active { opacity: .7; }
+.btn-primary { background: var(--blue); color: #fff; width: 100%; }
+.btn-secondary { background: var(--bg3); color: var(--text); border: 0.5px solid var(--border2); }
+.btn-green { background: rgba(34,197,94,.15); color: var(--green); border: 0.5px solid rgba(34,197,94,.3); }
+.btn-red { background: rgba(239,68,68,.15); color: var(--red); border: 0.5px solid rgba(239,68,68,.3); }
+.btn-purple { background: rgba(168,85,247,.15); color: var(--purple); border: 0.5px solid rgba(168,85,247,.3); }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+/* CAPTURE AREA */
+.capture-area { border: 1.5px dashed var(--border2); border-radius: var(--radius); padding: 28px 20px; text-align: center; margin-bottom: 14px; cursor: pointer; background: var(--bg3); }
+.capture-area i { font-size: 36px; color: var(--text3); margin-bottom: 10px; }
+.capture-area p { font-size: 14px; color: var(--text2); margin-bottom: 4px; }
+.capture-area small { font-size: 12px; color: var(--text3); }
+
+/* PROGRESS */
+.progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+
+/* DRE */
+.dre-section { margin-bottom: 10px; }
+.dre-header { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; padding: 6px 0; border-bottom: 0.5px solid var(--border2); margin-bottom: 4px; }
+.dre-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 0.5px solid var(--border); }
+.dre-row:last-child { border-bottom: none; }
+.dre-row.indent { padding-left: 14px; color: var(--text2); font-size: 13px; }
+.dre-row.total { font-weight: 600; font-size: 15px; border-top: 1px solid var(--border2); border-bottom: none; padding-top: 10px; margin-top: 4px; }
+
+/* CHAT */
+.chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 220px); height: calc(100dvh - 220px); }
+.chat-msgs { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.msg { padding: 11px 14px; border-radius: 16px; max-width: 88%; font-size: 14px; line-height: 1.55; }
+.msg-ai { background: var(--bg2); border: 0.5px solid var(--border); border-bottom-left-radius: 4px; align-self: flex-start; }
+.msg-user { background: var(--blue); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+.msg-typing { color: var(--text3); font-style: italic; }
+.chat-input-wrap { display: flex; gap: 8px; padding-top: 10px; }
+.chat-input-wrap input { flex: 1; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 22px; padding: 11px 16px; color: var(--text); font-size: 15px; outline: none; }
+.chat-input-wrap button { width: 44px; height: 44px; border-radius: 22px; background: var(--blue); border: none; color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+
+/* QUICK ACTIONS */
+.quick-btns { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
+.quick-btns::-webkit-scrollbar { display: none; }
+.quick-btn { white-space: nowrap; padding: 7px 13px; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: 20px; color: var(--text2); font-size: 12px; cursor: pointer; flex-shrink: 0; }
+
+/* TRANSACTION ITEM */
+.txn { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+.txn:last-child { border-bottom: none; }
+.txn-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.txn-info { flex: 1; min-width: 0; }
+.txn-desc { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.txn-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.txn-val { font-size: 15px; font-weight: 600; text-align: right; flex-shrink: 0; }
+.txn-del { color: var(--text3); font-size: 18px; cursor: pointer; padding: 4px; flex-shrink: 0; }
+
+/* BADGE */
+.badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.badge-ai { background: rgba(168,85,247,.15); color: var(--purple); border: 0.5px solid rgba(168,85,247,.3); }
+
+/* SCORE */
+.score-ring { text-align: center; padding: 20px 0; }
+.score-ring .score-num { font-size: 64px; font-weight: 700; }
+.score-ring .score-txt { font-size: 15px; color: var(--text2); margin-top: 4px; }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 16px; }
+.tab { flex: 1; padding: 7px; text-align: center; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text3); border: none; background: none; }
+.tab.active { background: var(--bg2); color: var(--text); font-weight: 500; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; display: flex; align-items: flex-end; }
+.modal { background: var(--bg2); border-radius: 20px 20px 0 0; padding: 20px; width: 100%; max-height: 80vh; overflow-y: auto; }
+.modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 18px; }
+.hidden { display: none; }
+.ai-loading { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+.ai-loading span { width: 7px; height: 7px; background: var(--text3); border-radius: 50%; animation: bounce .8s infinite; }
+.ai-loading span:nth-child(2) { animation-delay: .15s; }
+.ai-loading span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(.8);opacity:.5} 40%{transform:scale(1.2);opacity:1} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <h1 id="page-title">Visão Geral</h1>
+        <div class="header-sub" id="page-sub">Junho 2025</div>
+      </div>
+      <div style="display:flex;gap:8px" id="header-actions"></div>
+    </div>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <nav class="nav">
+    <button class="nav-item active" onclick="goTo('home')" id="nav-home"><i class="ti ti-home"></i>Início</button>
+    <button class="nav-item" onclick="goTo('capturar')" id="nav-capturar"><i class="ti ti-camera"></i>Capturar</button>
+    <button class="nav-item" onclick="goTo('lancar')" id="nav-lancar"><i class="ti ti-plus"></i>Lançar</button>
+    <button class="nav-item" onclick="goTo('relatorios')" id="nav-relatorios"><i class="ti ti-chart-bar"></i>Relatórios</button>
+    <button class="nav-item" onclick="goTo('ia')" id="nav-ia"><i class="ti ti-robot"></i>Assistente</button>
+  </nav>
+</div>
+
+<!-- FILE INPUTS (hidden) -->
+<input type="file" id="inp-camera" accept="image/*" capture="environment" style="display:none" onchange="handleCapture(this,'camera')">
+<input type="file" id="inp-galeria" accept="image/*" style="display:none" onchange="handleCapture(this,'galeria')">
+<input type="file" id="inp-pdf" accept=".pdf,application/pdf" style="display:none" onchange="handleCapture(this,'pdf')">
+
+<script>
+// ═══════════════════════════════
+// STATE
+// ═══════════════════════════════
+const CAT_ICONS = {
+  Moradia:'ti-home',Alimentação:'ti-fork',Transporte:'ti-car',Saúde:'ti-heartbeat',
+  Lazer:'ti-mood-happy',Educação:'ti-book',Investimentos:'ti-trending-up',
+  Receita:'ti-cash',Outros:'ti-dots'
+};
+const CAT_COLORS = {
+  Moradia:'#3b82f6',Alimentação:'#22c55e',Transporte:'#f59e0b',Saúde:'#a855f7',
+  Lazer:'#ef4444',Educação:'#14b8a6',Investimentos:'#6366f1',Receita:'#22c55e',Outros:'#6b7280'
+};
+
+let state = {
+  lancamentos: [
+    {id:1,tipo:'Receita',desc:'Salário Antônio',valor:8500,cat:'Receita',pessoa:'Antônio',data:'2025-06-05',origem:'manual'},
+    {id:2,tipo:'Receita',desc:'Pró-labore Luna',valor:12000,cat:'Receita',pessoa:'Luna',data:'2025-06-05',origem:'manual'},
+    {id:3,tipo:'Despesa',desc:'Aluguel',valor:3200,cat:'Moradia',pessoa:'Casal',data:'2025-06-10',origem:'manual'},
+    {id:4,tipo:'Despesa',desc:'Mercado',valor:1800,cat:'Alimentação',pessoa:'Casal',data:'2025-06-12',origem:'manual'},
+    {id:5,tipo:'Despesa',desc:'Combustível',valor:600,cat:'Transporte',pessoa:'Antônio',data:'2025-06-14',origem:'manual'},
+    {id:6,tipo:'Despesa',desc:'Academia',valor:280,cat:'Saúde',pessoa:'Luna',data:'2025-06-15',origem:'manual'},
+    {id:7,tipo:'Despesa',desc:'Restaurantes',valor:1200,cat:'Alimentação',pessoa:'Casal',data:'2025-06-18',origem:'manual'},
+    {id:8,tipo:'Despesa',desc:'Streaming',valor:180,cat:'Lazer',pessoa:'Casal',data:'2025-06-20',origem:'manual'},
+    {id:9,tipo:'Despesa',desc:'Plano de saúde',valor:890,cat:'Saúde',pessoa:'Casal',data:'2025-06-10',origem:'manual'},
+    {id:10,tipo:'Receita',desc:'Freelance',valor:2000,cat:'Receita',pessoa:'Antônio',data:'2025-06-22',origem:'manual'},
+    {id:11,tipo:'Despesa',desc:'Contas casa',valor:520,cat:'Moradia',pessoa:'Casal',data:'2025-06-08',origem:'manual'},
+    {id:12,tipo:'Investimentos',desc:'CDB Nubank',valor:1500,cat:'Investimentos',pessoa:'Casal',data:'2025-06-25',origem:'manual'},
+  ],
+  metas: { Alimentação:2500, Moradia:4000, Transporte:800, Saúde:1200, Lazer:800, Investimentos:2000 },
+  currentPage: 'home',
+  drePeriodo: 'mensal',
+  chatHistory: []
+};
+
+function save() { try { localStorage.setItem('fin_state', JSON.stringify(state)); } catch(e){} }
+function load() { try { const s = localStorage.getItem('fin_state'); if(s) { const p = JSON.parse(s); state.lancamentos = p.lancamentos||state.lancamentos; state.metas = p.metas||state.metas; state.chatHistory = p.chatHistory||[]; } } catch(e){} }
+
+load();
+
+// ═══════════════════════════════
+// UTILS
+// ═══════════════════════════════
+function fmt(v){ return 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtK(v){ if(v>=1000) return 'R$ '+(v/1000).toFixed(1)+'k'; return 'R$ '+Math.round(v); }
+function nowDate(){ return new Date().toISOString().slice(0,10); }
+function calcTotais(){
+  const rec = state.lancamentos.filter(l=>l.tipo==='Receita').reduce((s,l)=>s+l.valor,0);
+  const desp = state.lancamentos.filter(l=>l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+  const inv = state.lancamentos.filter(l=>l.tipo==='Investimentos').reduce((s,l)=>s+l.valor,0);
+  const saldo = rec - desp - inv;
+  const taxa = rec>0?((desp/rec)*100).toFixed(1):0;
+  const taxaInv = rec>0?((inv/rec)*100).toFixed(1):0;
+  return {rec,desp,inv,saldo,taxa:parseFloat(taxa),taxaInv:parseFloat(taxaInv)};
+}
+function calcPorCat(){
+  const cats = {};
+  state.lancamentos.filter(l=>l.tipo==='Despesa'||l.tipo==='Investimentos').forEach(l=>{ cats[l.cat]=(cats[l.cat]||0)+l.valor; });
+  return cats;
+}
+function nextId(){ return Date.now(); }
+
+// ═══════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════
+const TITLES = { home:'Visão Geral', capturar:'Capturar Gastos', lancar:'Novo Lançamento', relatorios:'Relatórios', ia:'Assistente IA' };
+const SUBS = { home:'Junho 2025', capturar:'foto, print ou PDF', lancar:'entrada manual', relatorios:'DRE e análises', ia:'pergunte qualquer coisa' };
+
+function goTo(page){
+  state.currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('nav-'+page)?.classList.add('active');
+  document.getElementById('page-title').textContent = TITLES[page]||page;
+  document.getElementById('page-sub').textContent = SUBS[page]||'';
+  document.getElementById('header-actions').innerHTML = '';
+  const c = document.getElementById('content');
+  c.scrollTop = 0;
+  const renders = { home:renderHome, capturar:renderCapturar, lancar:renderLancar, relatorios:renderRelatorios, ia:renderIA };
+  (renders[page]||renderHome)();
+}
+
+// ═══════════════════════════════
+// HOME
+// ═══════════════════════════════
+let chartInst = null;
+function renderHome(){
+  const {rec,desp,inv,saldo,taxa,taxaInv} = calcTotais();
+  const cats = calcPorCat();
+  const maxCat = Math.max(...Object.values(cats),1);
+  let catHtml = Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([cat,val])=>{
+    const pct = (val/maxCat*100).toFixed(0);
+    const color = CAT_COLORS[cat]||'#6b7280';
+    const overMeta = state.metas[cat] && val > state.metas[cat];
+    return `<div style="margin-bottom:12px">
+      <div class="progress-label"><span>${cat} ${overMeta?'<span style="color:#ef4444;font-size:10px">▲ acima da meta</span>':''}</span><span>${fmtK(val)}</span></div>
+      <div style="display:flex;align-items:center">
+        <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        ${state.metas[cat]?`<span style="font-size:10px;color:#666;min-width:32px;text-align:right">${fmtK(state.metas[cat])}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  const recent = [...state.lancamentos].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,5);
+  let txnHtml = recent.map(l=>{
+    const icon = CAT_ICONS[l.cat]||'ti-dots';
+    const color = CAT_COLORS[l.cat]||'#6b7280';
+    const isRec = l.tipo==='Receita';
+    const isInv = l.tipo==='Investimentos';
+    return `<div class="txn">
+      <div class="txn-icon" style="background:${color}22"><i class="ti ${icon}" style="color:${color}"></i></div>
+      <div class="txn-info"><div class="txn-desc">${l.desc}</div><div class="txn-meta">${l.cat} · ${l.pessoa} ${l.origem==='ia'?'· <span class="badge badge-ai">IA</span>':''}</div></div>
+      <div class="txn-val ${isRec?'green':isInv?'amber':'red'}">${isRec?'+':isInv?'≈':'−'}${fmtK(l.valor)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('content').innerHTML = `
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Receita</div><div class="metric-value green">${fmtK(rec)}</div><div class="metric-sub">este mês</div></div>
+      <div class="metric"><div class="metric-label">Despesas</div><div class="metric-value red">${fmtK(desp)}</div><div class="metric-sub">${taxa}% da receita</div></div>
+      <div class="metric"><div class="metric-label">Investido</div><div class="metric-value amber">${fmtK(inv)}</div><div class="metric-sub">${taxaInv}% da receita</div></div>
+      <div class="metric"><div class="metric-label">Saldo livre</div><div class="metric-value ${saldo>=0?'green':'red'}">${fmtK(Math.abs(saldo))}</div><div class="metric-sub">${saldo>=0?'disponível':'déficit'}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-area" style="color:var(--blue)"></i> Receita vs Despesas</div>
+      <div style="position:relative;height:180px"><canvas id="chart-rv" role="img" aria-label="Gráfico receita vs despesas últimos 6 meses">Comparativo mensal de receitas e despesas.</canvas></div>
+      <div style="display:flex;gap:16px;margin-top:10px">
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#999"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block"></span>Receita</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#999"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block"></span>Despesas</span>
+      </div>
+    </div>
+    <div class="card"><div class="card-title"><i class="ti ti-wallet" style="color:var(--amber)"></i> Gastos por categoria</div>${catHtml}</div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-clock" style="color:var(--text2)"></i> Últimos lançamentos</div>
+      ${txnHtml}
+      <button class="btn btn-secondary" style="margin-top:12px;width:100%" onclick="goTo('lancamentos_lista')"><i class="ti ti-list"></i> Ver todos</button>
+    </div>`;
+  requestAnimationFrame(()=>{
+    const ctx = document.getElementById('chart-rv');
+    if(!ctx) return;
+    if(chartInst) { chartInst.destroy(); chartInst=null; }
+    chartInst = new Chart(ctx,{
+      type:'bar',
+      data:{
+        labels:['Jan','Fev','Mar','Abr','Mai','Jun'],
+        datasets:[
+          {label:'Receita',data:[18000,19500,21000,20000,22500,rec],backgroundColor:'#22c55e44',borderColor:'#22c55e',borderWidth:1.5,borderRadius:4},
+          {label:'Despesas',data:[12000,13000,11500,14000,13800,desp],backgroundColor:'#ef444444',borderColor:'#ef4444',borderWidth:1.5,borderRadius:4}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{ticks:{color:'#666',callback:v=>'R$'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'}},
+          x:{ticks:{color:'#666',font:{size:10}},grid:{display:false}}}}
+    });
+  });
+}
+
+// ═══════════════════════════════
+// CAPTURAR
+// ═══════════════════════════════
+function renderCapturar(){
+  document.getElementById('content').innerHTML = `
+    <div class="alert alert-info"><i class="ti ti-robot"></i><div>A IA analisa a imagem ou PDF e identifica automaticamente os gastos. Você revisa antes de salvar.</div></div>
+    <div style="display:grid;gap:10px;margin-bottom:14px">
+      <button class="btn btn-primary" onclick="document.getElementById('inp-camera').click()"><i class="ti ti-camera"></i> Fotografar comprovante ou nota</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="document.getElementById('inp-galeria').click()"><i class="ti ti-photo"></i> Print da galeria</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('inp-pdf').click()"><i class="ti ti-file-text"></i> Extrato PDF</button>
+      </div>
+    </div>
+    <div class="capture-area" onclick="document.getElementById('inp-galeria').click()">
+      <i class="ti ti-upload"></i>
+      <p>Arraste ou toque para enviar</p>
+      <small>JPG, PNG, PDF · prints de app bancário, notas fiscais, boletos</small>
+    </div>
+    <div id="capture-preview"></div>
+    <div id="capture-result"></div>`;
+}
+
+function handleCapture(input, origem){
+  const file = input.files[0];
+  if(!file) return;
+  input.value='';
+  const preview = document.getElementById('capture-preview');
+  const result = document.getElementById('capture-result');
+  if(!preview) return;
+  if(file.type.startsWith('image/')){
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.innerHTML = `<div class="card" style="padding:10px"><img src="${e.target.result}" style="width:100%;border-radius:8px;max-height:220px;object-fit:cover"></div>`;
+      result.innerHTML = `<div class="alert alert-info"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i><div>Analisando com IA...</div></div>`;
+      analyzeImage(e.target.result, 'image', result);
+    };
+    reader.readAsDataURL(file);
+  } else if(file.type==='application/pdf'){
+    preview.innerHTML = `<div class="card"><div class="txn"><div class="txn-icon" style="background:#ef444422"><i class="ti ti-file-text" style="color:#ef4444"></i></div><div class="txn-info"><div class="txn-desc">${file.name}</div><div class="txn-meta">PDF · ${(file.size/1024).toFixed(0)} KB</div></div></div></div>`;
+    result.innerHTML = `<div class="alert alert-info"><i class="ti ti-loader"></i><div>Lendo PDF com IA...</div></div>`;
+    const reader = new FileReader();
+    reader.onload = e => { analyzeImage(e.target.result, 'pdf', result); };
+    reader.readAsDataURL(file);
+  }
+}
+
+async function analyzeImage(b64data, type, resultEl){
+  const mediaType = type==='pdf'?'application/pdf':'image/jpeg';
+  const prompt = type==='pdf'
+    ? 'Este é um extrato bancário ou fatura em PDF. Identifique TODOS os lançamentos financeiros (débitos, créditos, compras, pagamentos). Para cada um extraia: descrição resumida (max 30 chars), valor em reais (número), tipo (Receita ou Despesa), categoria sugerida (Moradia, Alimentação, Transporte, Saúde, Lazer, Educação, Investimentos, ou Outros), data (YYYY-MM-DD). Retorne APENAS JSON válido: {"lancamentos":[{"desc":"...","valor":0,"tipo":"Despesa","cat":"Outros","data":"2025-06-01"}]}'
+    : 'Esta é uma imagem de comprovante, nota fiscal, print de app bancário ou recibo. Identifique os lançamentos financeiros visíveis. Para cada um extraia: descrição resumida (max 30 chars), valor em reais (número), tipo (Receita ou Despesa), categoria sugerida (Moradia, Alimentação, Transporte, Saúde, Lazer, Educação, Investimentos, ou Outros), data (YYYY-MM-DD, use hoje 2025-06-25 se não encontrar). Retorne APENAS JSON válido: {"lancamentos":[{"desc":"...","valor":0,"tipo":"Despesa","cat":"Outros","data":"2025-06-25"}]}';
+
+  const contentBlock = type==='pdf'
+    ? {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64data.split(',')[1]}}
+    : {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64data.split(',')[1]}};
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:2000,
+        messages:[{role:'user',content:[contentBlock,{type:'text',text:prompt}]}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text||'{}';
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    const items = parsed.lancamentos||[];
+    if(items.length===0){ resultEl.innerHTML=`<div class="alert alert-warning"><i class="ti ti-alert-circle"></i><div>Nenhum lançamento identificado. Tente uma imagem mais nítida ou lance manualmente.</div></div>`; return; }
+    renderCaptureReview(items, resultEl);
+  } catch(e){
+    resultEl.innerHTML=`<div class="alert alert-danger"><i class="ti ti-x"></i><div>Erro ao analisar. Verifique a imagem e tente novamente.</div></div>`;
+  }
+}
+
+function renderCaptureReview(items, resultEl){
+  let html = `<div class="card">
+    <div class="card-title"><i class="ti ti-check" style="color:var(--green)"></i> ${items.length} lançamento${items.length>1?'s':''} identificado${items.length>1?'s':''} pela IA</div>`;
+  items.forEach((item,i)=>{
+    const color = CAT_COLORS[item.cat]||'#6b7280';
+    const icon = CAT_ICONS[item.cat]||'ti-dots';
+    html += `<div class="txn" id="rev-${i}">
+      <div class="txn-icon" style="background:${color}22"><i class="ti ${icon}" style="color:${color}"></i></div>
+      <div class="txn-info">
+        <div class="txn-desc">${item.desc}</div>
+        <div class="txn-meta">${item.cat} · ${item.data}</div>
+        <select style="margin-top:5px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:6px;padding:4px 8px;color:var(--text);font-size:12px" onchange="items${i}cat=this.value" id="cat-sel-${i}">
+          ${['Moradia','Alimentação','Transporte','Saúde','Lazer','Educação','Investimentos','Outros'].map(c=>`<option ${c===item.cat?'selected':''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <div class="txn-val ${item.tipo==='Receita'?'green':'red'}">${item.tipo==='Receita'?'+':'−'}${fmtK(item.valor)}</div>
+        <div style="text-align:right;margin-top:4px"><input type="checkbox" id="chk-${i}" checked style="width:18px;height:18px;cursor:pointer"></div>
+      </div>
+    </div>`;
+  });
+  html += `<button class="btn btn-primary" style="margin-top:12px" onclick="saveReviewItems(${JSON.stringify(items).replace(/"/g,'&quot;')})"><i class="ti ti-check"></i> Salvar selecionados</button></div>`;
+  resultEl.innerHTML = html;
+  // store items ref
+  window._reviewItems = items;
+}
+
+function saveReviewItems(items){
+  let count = 0;
+  items.forEach((item,i)=>{
+    const chk = document.getElementById(`chk-${i}`);
+    if(chk && chk.checked){
+      const catSel = document.getElementById(`cat-sel-${i}`);
+      state.lancamentos.push({
+        id:nextId()+i,
+        tipo:item.tipo,
+        desc:item.desc,
+        valor:item.valor,
+        cat:catSel?catSel.value:item.cat,
+        pessoa:'Casal',
+        data:item.data||nowDate(),
+        origem:'ia'
+      });
+      count++;
+    }
+  });
+  save();
+  const r = document.getElementById('capture-result');
+  const p = document.getElementById('capture-preview');
+  if(r) r.innerHTML=`<div class="alert alert-success"><i class="ti ti-circle-check"></i><div>${count} lançamento${count>1?'s':''} salvo${count>1?'s':''}!</div></div>`;
+  if(p) p.innerHTML='';
+  setTimeout(()=>goTo('home'),1500);
+}
+
+// ═══════════════════════════════
+// LANÇAR MANUAL
+// ═══════════════════════════════
+function renderLancar(){
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <div class="card-title"><i class="ti ti-edit" style="color:var(--blue)"></i> Lançamento manual</div>
+      <div class="tabs">
+        <button class="tab active" onclick="setTipo('Despesa',this)">Despesa</button>
+        <button class="tab" onclick="setTipo('Receita',this)">Receita</button>
+        <button class="tab" onclick="setTipo('Investimentos',this)">Investimento</button>
+      </div>
+      <input type="hidden" id="l-tipo" value="Despesa">
+      <div class="form-group"><label class="form-label">Descrição</label><input class="form-input" id="l-desc" placeholder="Ex: Mercado, Uber, Salário..."></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Valor (R$)</label><input class="form-input" id="l-valor" type="number" inputmode="decimal" placeholder="0,00"></div>
+        <div class="form-group"><label class="form-label">Data</label><input class="form-input" id="l-data" type="date" value="${nowDate()}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Categoria</label>
+          <select class="form-select" id="l-cat">
+            <option>Alimentação</option><option>Moradia</option><option>Transporte</option>
+            <option>Saúde</option><option>Lazer</option><option>Educação</option>
+            <option>Investimentos</option><option>Outros</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Pessoa</label>
+          <select class="form-select" id="l-pessoa">
+            <option>Casal</option><option>Antônio</option><option>Luna</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveLancamento()"><i class="ti ti-check"></i> Salvar lançamento</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-list" style="color:var(--text2)"></i> Histórico completo</div>
+      <div id="historico-full"></div>
+    </div>`;
+  renderHistoricoFull();
+}
+
+function setTipo(tipo, el){
+  document.getElementById('l-tipo').value = tipo;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const catSel = document.getElementById('l-cat');
+  if(tipo==='Receita' && catSel){ catSel.innerHTML='<option>Receita</option><option>Outros</option>'; }
+  else if(tipo==='Investimentos' && catSel){ catSel.innerHTML='<option>Investimentos</option>'; }
+  else if(catSel){ catSel.innerHTML='<option>Alimentação</option><option>Moradia</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Educação</option><option>Outros</option>'; }
+}
+
+function saveLancamento(){
+  const desc = document.getElementById('l-desc').value.trim();
+  const valor = parseFloat(document.getElementById('l-valor').value);
+  if(!desc||isNaN(valor)||valor<=0){ alert('Preencha descrição e valor válido.'); return; }
+  const tipo = document.getElementById('l-tipo').value;
+  const cat = document.getElementById('l-cat').value;
+  state.lancamentos.push({
+    id:nextId(), tipo, desc, valor,
+    cat: tipo==='Receita'?'Receita':cat,
+    pessoa: document.getElementById('l-pessoa').value,
+    data: document.getElementById('l-data').value||nowDate(),
+    origem:'manual'
+  });
+  save();
+  document.getElementById('l-desc').value='';
+  document.getElementById('l-valor').value='';
+  renderHistoricoFull();
+  const btn = document.querySelector('.btn-primary');
+  if(btn){ btn.textContent='✓ Salvo!'; setTimeout(()=>{ btn.innerHTML='<i class="ti ti-check"></i> Salvar lançamento'; },1200); }
+}
+
+function renderHistoricoFull(){
+  const el = document.getElementById('historico-full');
+  if(!el) return;
+  const sorted = [...state.lancamentos].sort((a,b)=>b.data.localeCompare(a.data));
+  if(!sorted.length){ el.innerHTML='<p style="color:#666;font-size:14px">Nenhum lançamento.</p>'; return; }
+  el.innerHTML = sorted.map(l=>{
+    const icon = CAT_ICONS[l.cat]||'ti-dots';
+    const color = CAT_COLORS[l.cat]||'#6b7280';
+    const isRec = l.tipo==='Receita'; const isInv = l.tipo==='Investimentos';
+    return `<div class="txn">
+      <div class="txn-icon" style="background:${color}22"><i class="ti ${icon}" style="color:${color}"></i></div>
+      <div class="txn-info"><div class="txn-desc">${l.desc}</div><div class="txn-meta">${l.cat} · ${l.pessoa} · ${l.data}</div></div>
+      <div class="txn-val ${isRec?'green':isInv?'amber':'red'}">${isRec?'+':isInv?'≈':'−'}${fmtK(l.valor)}</div>
+      <i class="ti ti-trash txn-del" onclick="delLanc(${l.id})"></i>
+    </div>`;
+  }).join('');
+}
+
+function delLanc(id){
+  if(!confirm('Remover este lançamento?')) return;
+  state.lancamentos = state.lancamentos.filter(l=>l.id!==id);
+  save(); renderHistoricoFull();
+}
+
+// ═══════════════════════════════
+// RELATÓRIOS
+// ═══════════════════════════════
+function renderRelatorios(){
+  document.getElementById('content').innerHTML = `
+    <div class="tabs">
+      <button class="tab active" id="tab-dre" onclick="showRel('dre',this)">DRE</button>
+      <button class="tab" id="tab-garg" onclick="showRel('gargalos',this)">Gargalos</button>
+      <button class="tab" id="tab-divis" onclick="showRel('divisao',this)">Divisão</button>
+    </div>
+    <div id="rel-content"></div>`;
+  showRel('dre', document.getElementById('tab-dre'));
+}
+
+function showRel(tipo, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const c = document.getElementById('rel-content');
+  if(tipo==='dre') renderDRE(c);
+  else if(tipo==='gargalos') renderGargalos(c);
+  else renderDivisao(c);
+}
+
+function renderDRE(el){
+  const {rec,desp,inv,saldo,taxa,taxaInv} = calcTotais();
+  const cats = calcPorCat();
+  const mult = state.drePeriodo==='anual'?12:1;
+  const recPorPessoa = {};
+  state.lancamentos.filter(l=>l.tipo==='Receita').forEach(l=>{ recPorPessoa[l.pessoa]=(recPorPessoa[l.pessoa]||0)+l.valor; });
+  let recRows = Object.entries(recPorPessoa).map(([p,v])=>`<div class="dre-row indent"><span>${p}</span><span class="green">${fmt(v*mult)}</span></div>`).join('');
+  const cats2 = Object.fromEntries(Object.entries(cats).filter(([k])=>k!=='Investimentos'));
+  let despRows = Object.entries(cats2).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="dre-row indent"><span>${c}</span><span class="red">${fmt(v*mult)}</span></div>`).join('');
+  const lucro = rec-desp; const lucroLiq = lucro-inv;
+  const mg = rec>0?((lucro/rec)*100).toFixed(1):0;
+  const mgl = rec>0?((lucroLiq/rec)*100).toFixed(1):0;
+  el.innerHTML = `
+    <div style="display:flex;gap:4px;margin-bottom:14px">
+      <button class="btn btn-secondary" style="flex:1;${state.drePeriodo==='mensal'?'border-color:#3b82f6;color:#3b82f6':''}" onclick="state.drePeriodo='mensal';showRel('dre')">Mensal</button>
+      <button class="btn btn-secondary" style="flex:1;${state.drePeriodo==='anual'?'border-color:#3b82f6;color:#3b82f6':''}" onclick="state.drePeriodo='anual';showRel('dre')">Anual (proj.)</button>
+    </div>
+    <div class="card">
+      <div class="dre-section">
+        <div class="dre-header">Receitas brutas</div>
+        ${recRows}
+        <div class="dre-row total"><span>Total receitas</span><span class="green">${fmt(rec*mult)}</span></div>
+      </div>
+      <div class="dre-section" style="margin-top:14px">
+        <div class="dre-header">Despesas operacionais</div>
+        ${despRows}
+        <div class="dre-row total"><span>Total despesas</span><span class="red">${fmt(desp*mult)}</span></div>
+      </div>
+      <div class="dre-section" style="margin-top:14px">
+        <div class="dre-header">Resultado</div>
+        <div class="dre-row indent"><span>Resultado bruto</span><span class="${lucro>=0?'green':'red'}">${fmt(lucro*mult)}</span></div>
+        <div class="dre-row indent"><span>Investimentos</span><span class="amber">${fmt(inv*mult)}</span></div>
+        <div class="dre-row total"><span>Resultado líquido</span><span class="${lucroLiq>=0?'green':'red'}">${fmt(lucroLiq*mult)}</span></div>
+      </div>
+      <div class="metrics" style="margin-top:14px;margin-bottom:0">
+        <div class="metric"><div class="metric-label">Margem bruta</div><div class="metric-value ${parseFloat(mg)>=30?'green':'red'}">${mg}%</div></div>
+        <div class="metric"><div class="metric-label">Margem líquida</div><div class="metric-value ${parseFloat(mgl)>=20?'green':'red'}">${mgl}%</div></div>
+      </div>
+    </div>`;
+}
+
+function renderGargalos(el){
+  const {rec,desp,inv,taxa,taxaInv} = calcTotais();
+  const cats = calcPorCat();
+  let alertas = [];
+  if(taxa>70) alertas.push({t:'danger',i:'ti-alert-triangle',m:`<b>Alerta crítico:</b> ${taxa}% da receita em despesas. Ideal: abaixo de 60%.`});
+  else if(taxa>55) alertas.push({t:'warning',i:'ti-alert-circle',m:`<b>Atenção:</b> ${taxa}% comprometido. Há espaço para reduzir.`});
+  else alertas.push({t:'success',i:'ti-circle-check',m:`<b>Saudável:</b> Apenas ${taxa}% em despesas. Bom equilíbrio.`});
+  if(taxaInv<10) alertas.push({t:'warning',i:'ti-trending-up',m:`<b>Investindo pouco:</b> Apenas ${taxaInv}% da receita investida. Meta recomendada: 20%+.`});
+  else if(taxaInv>=20) alertas.push({t:'success',i:'ti-trending-up',m:`<b>Ótimo:</b> ${taxaInv}% da receita investida.`});
+  Object.entries(state.metas).forEach(([cat,meta])=>{
+    const real = cats[cat]||0;
+    if(real>meta) alertas.push({t:'danger',i:'ti-shopping-cart',m:`<b>${cat}:</b> ${fmt(real)} gasto vs meta de ${fmt(meta)}. Excedeu ${fmt(real-meta)}.`});
+  });
+  let score = 100;
+  if(taxa>70) score-=30; else if(taxa>55) score-=15;
+  if(taxaInv<10) score-=20; else if(taxaInv<20) score-=10;
+  Object.entries(state.metas).forEach(([cat,meta])=>{ if((cats[cat]||0)>meta) score-=10; });
+  score = Math.max(0,Math.min(100,score));
+  const scoreColor = score>=70?'var(--green)':score>=50?'var(--amber)':'var(--red)';
+  const scoreLabel = score>=70?'Saúde financeira boa':score>=50?'Atenção necessária':'Situação crítica';
+  let metasHtml = Object.entries(state.metas).map(([cat,meta])=>{
+    const real = cats[cat]||0; const pct = Math.min((real/meta)*100,100).toFixed(0); const over = real>meta;
+    return `<div style="margin-bottom:12px">
+      <div class="progress-label"><span>${cat}</span><span style="color:${over?'#ef4444':'#666'}">${fmt(real)} / ${fmt(meta)}</span></div>
+      <div class="bar-wrap" style="margin:0"><div class="bar-fill" style="width:${pct}%;background:${over?'#ef4444':'#22c55e'}"></div></div>
+    </div>`;
+  }).join('');
+  el.innerHTML = `
+    ${alertas.map(a=>`<div class="alert alert-${a.t}"><i class="ti ${a.i}"></i><div>${a.m}</div></div>`).join('')}
+    <div class="card">
+      <div class="score-ring"><div class="score-num" style="color:${scoreColor}">${score}</div><div class="score-txt">${scoreLabel}</div></div>
+    </div>
+    <div class="card"><div class="card-title"><i class="ti ti-target" style="color:var(--amber)"></i> Metas vs Realizado</div>${metasHtml}</div>`;
+}
+
+function renderDivisao(el){
+  const cats = {};
+  const porPessoa = {Antônio:{rec:0,desp:0},Luna:{rec:0,desp:0},Casal:{rec:0,desp:0}};
+  state.lancamentos.forEach(l=>{
+    if(l.tipo==='Receita') porPessoa[l.pessoa].rec+=l.valor;
+    else if(l.tipo==='Despesa') porPessoa[l.pessoa].desp+=l.valor;
+  });
+  const totalDesp = state.lancamentos.filter(l=>l.tipo==='Despesa').reduce((s,l)=>s+l.valor,0);
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title"><i class="ti ti-users" style="color:var(--purple)"></i> Por pessoa</div>
+      <div class="row"><span class="row-label">Antônio — Receita</span><span class="row-value green">${fmt(porPessoa['Antônio'].rec)}</span></div>
+      <div class="row"><span class="row-label">Antônio — Despesas</span><span class="row-value red">${fmt(porPessoa['Antônio'].desp + porPessoa['Casal'].desp/2)}</span></div>
+      <div class="row"><span class="row-label">Luna — Receita</span><span class="row-value green">${fmt(porPessoa['Luna'].rec)}</span></div>
+      <div class="row"><span class="row-label">Luna — Despesas</span><span class="row-value red">${fmt(porPessoa['Luna'].desp + porPessoa['Casal'].desp/2)}</span></div>
+      <div class="row"><span class="row-label">Despesas compartilhadas</span><span class="row-value amber">${fmt(porPessoa['Casal'].desp)}</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-scale" style="color:var(--blue)"></i> Proporção do casal</div>
+      <div class="row"><span class="row-label">Antônio</span><span class="row-value">${totalDesp>0?((porPessoa['Antônio'].desp+porPessoa['Casal'].desp/2)/totalDesp*100).toFixed(0)+'%':'—'}</span></div>
+      <div class="row"><span class="row-label">Luna</span><span class="row-value">${totalDesp>0?((porPessoa['Luna'].desp+porPessoa['Casal'].desp/2)/totalDesp*100).toFixed(0)+'%':'—'}</span></div>
+    </div>`;
+}
+
+// ═══════════════════════════════
+// ASSISTENTE IA
+// ═══════════════════════════════
+function renderIA(){
+  document.getElementById('content').innerHTML = `
+    <div class="chat-wrap">
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg msg-ai">Olá! Analisei seus dados financeiros. Sou seu assistente financeiro pessoal. Posso identificar gargalos, sugerir cortes, analisar padrões e responder qualquer dúvida sobre suas finanças. Como posso ajudar?</div>
+        ${state.chatHistory.map(m=>`<div class="msg msg-${m.role==='user'?'user':'ai'}">${m.content}</div>`).join('')}
+      </div>
+      <div class="quick-btns">
+        <span class="quick-btn" onclick="quickAsk('Onde estou gastando mais do que deveria?')">Onde gasto demais?</span>
+        <span class="quick-btn" onclick="quickAsk('Quanto consigo economizar por mês?')">Quanto economizar?</span>
+        <span class="quick-btn" onclick="quickAsk('Analise minha saúde financeira')">Saúde financeira</span>
+        <span class="quick-btn" onclick="quickAsk('Como atingir 20% de investimento da renda?')">Meta de investimento</span>
+        <span class="quick-btn" onclick="quickAsk('Qual categoria devo cortar primeiro?')">O que cortar?</span>
+      </div>
+      <div class="chat-input-wrap">
+        <input id="chat-in" placeholder="Pergunte sobre seus gastos..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()"><i class="ti ti-send"></i></button>
+      </div>
+    </div>`;
+  scrollChat();
+}
+
+function scrollChat(){ const el=document.getElementById('chat-msgs'); if(el) setTimeout(()=>{el.scrollTop=el.scrollHeight;},100); }
+
+async function sendChat(){
+  const inp = document.getElementById('chat-in');
+  const msgs = document.getElementById('chat-msgs');
+  const text = (inp?.value||'').trim();
+  if(!text||!msgs) return;
+  inp.value='';
+  msgs.innerHTML += `<div class="msg msg-user">${text}</div>`;
+  const typing = document.createElement('div');
+  typing.className='msg msg-ai msg-typing'; typing.id='typing';
+  typing.innerHTML='<div class="ai-loading"><span></span><span></span><span></span></div>';
+  msgs.appendChild(typing); scrollChat();
+  const {rec,desp,inv,saldo,taxa,taxaInv} = calcTotais();
+  const cats = calcPorCat();
+  const system = `Você é um assistente financeiro pessoal para um casal (Antônio e Luna). Analise os dados abaixo e responda em português brasileiro, de forma prática, direta e acionável. Máximo 3 parágrafos curtos. Sem markdown com asteriscos. Use linguagem clara.
+
+DADOS FINANCEIROS (mês atual):
+- Receita total: R$ ${rec.toFixed(2)}
+- Despesas totais: R$ ${desp.toFixed(2)}  
+- Investimentos: R$ ${inv.toFixed(2)}
+- Saldo livre: R$ ${saldo.toFixed(2)}
+- Taxa comprometimento: ${taxa}%
+- Taxa de investimento: ${taxaInv}%
+- Despesas por categoria: ${JSON.stringify(cats)}
+- Metas por categoria: ${JSON.stringify(state.metas)}
+- Total de lançamentos: ${state.lancamentos.length}`;
+  const messages = [
+    ...state.chatHistory.slice(-6),
+    {role:'user',content:text}
+  ];
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system,messages})
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'Não consegui processar agora.';
+    const typingEl = document.getElementById('typing');
+    if(typingEl){ typingEl.textContent=reply; typingEl.id=''; typingEl.classList.remove('msg-typing'); }
+    state.chatHistory.push({role:'user',content:text},{role:'assistant',content:reply});
+    if(state.chatHistory.length>20) state.chatHistory = state.chatHistory.slice(-20);
+    save();
+  } catch(e){
+    const typingEl = document.getElementById('typing');
+    if(typingEl){ typingEl.textContent='Erro de conexão. Tente novamente.'; typingEl.id=''; }
+  }
+  scrollChat();
+}
+
+function quickAsk(q){ const inp=document.getElementById('chat-in'); if(inp){ inp.value=q; sendChat(); } }
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+goTo('home');
+</script>
+</body>
+</html>
