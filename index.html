@@ -245,6 +245,7 @@ input[type=file]{display:none}
 // ═══════════════════════════════════════
 // CONSTANTES
 // ═══════════════════════════════════════
+const IA_PROXY_URL='https://doval-finance-ia-proxy.vercel.app/api/messages';
 const CAT_ICONS={Moradia:'ti-home',Alimentação:'ti-fork',Transporte:'ti-car',Saúde:'ti-heartbeat',Lazer:'ti-mood-happy',Educação:'ti-book',Investimentos:'ti-trending-up',Receita:'ti-cash',Salário:'ti-cash',Freelance:'ti-briefcase',Outros:'ti-dots',Financiamento:'ti-file-invoice',Poupança:'ti-piggy-bank'};
 const CAT_COLORS={Moradia:'#3b82f6',Alimentação:'#22c55e',Transporte:'#f59e0b',Saúde:'#a855f7',Lazer:'#ef4444',Educação:'#14b8a6',Investimentos:'#6366f1',Receita:'#22c55e',Salário:'#22c55e',Freelance:'#14b8a6',Financiamento:'#f97316',Poupança:'#22c55e',Outros:'#6b7280'};
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -629,10 +630,10 @@ function handleCapture(input){
 
 async function analyzeFile(b64,type,resultEl){
   const hoje=nowDate();
-  const prompt=`Identifique TODOS os lançamentos financeiros. Para cada um retorne: desc (max 30 chars), valor (positivo), tipo ("Receita" ou "Despesa"), cat (Moradia/Alimentação/Transporte/Saúde/Lazer/Educação/Investimentos/Financiamento/Outros), data (YYYY-MM-DD, use ${hoje} se ausente). Retorne SOMENTE JSON válido: {"lancamentos":[{"desc":"","valor":0,"tipo":"Despesa","cat":"Outros","data":"${hoje}"}]}`;
+  const prompt=`Identifique TODOS os lançamentos financeiros. Para cada um retorne: desc (max 30 chars), valor (positivo), tipo ("Receita" ou "Despesa"), cat (Moradia/Alimentação/Transporte/Saúde/Lazer/Educação/Investimentos/Financiamento/Outros), data (YYYY-MM-DD, use ${hoje} se ausente), pessoa ("Antônio" ou "Luna" se o nome do titular do cartão/conta aparecer no documento, senão "Casal"). Retorne SOMENTE JSON válido: {"lancamentos":[{"desc":"","valor":0,"tipo":"Despesa","cat":"Outros","data":"${hoje}","pessoa":"Casal"}]}`;
   const cb=type==='pdf'?{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64.split(',')[1]}}:{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64.split(',')[1]}};
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2000,messages:[{role:'user',content:[cb,{type:'text',text:prompt}]}]})});
+    const res=await fetch(IA_PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2000,messages:[{role:'user',content:[cb,{type:'text',text:prompt}]}]})});
     const data=await res.json();
     const parsed=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());
     const items=parsed.lancamentos||[];
@@ -643,9 +644,14 @@ async function analyzeFile(b64,type,resultEl){
       html+=`<div style="border-bottom:0.5px solid var(--border);padding:9px 0;display:flex;gap:9px;align-items:center">
         <div class="txn-icon" style="background:${color}22;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ${icon}" style="color:${color};font-size:15px"></i></div>
         <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${item.desc}</div>
-          <select style="margin-top:3px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:5px;padding:2px 6px;color:var(--text);font-size:11px" id="cat-sel-${i}">
+          <div style="display:flex;gap:5px;margin-top:3px">
+          <select style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:5px;padding:2px 6px;color:var(--text);font-size:11px" id="cat-sel-${i}">
             ${['Moradia','Alimentação','Transporte','Saúde','Lazer','Educação','Investimentos','Financiamento','Outros'].map(c=>`<option ${c===item.cat?'selected':''}>${c}</option>`).join('')}
           </select>
+          <select style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:5px;padding:2px 6px;color:var(--text);font-size:11px" id="pessoa-sel-${i}">
+            ${['Casal','Antônio','Luna'].map(p=>`<option ${p===(item.pessoa||'Casal')?'selected':''}>${p}</option>`).join('')}
+          </select>
+          </div>
         </div>
         <div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:600;color:${item.tipo==='Receita'?'var(--green)':'var(--red)'}">${item.tipo==='Receita'?'+':'−'}${fmtK(item.valor)}</div><input type="checkbox" id="chk-${i}" checked style="width:15px;height:15px;margin-top:3px;cursor:pointer"></div>
       </div>`;
@@ -659,7 +665,7 @@ function saveReview(items){
   let count=0;
   items.forEach((item,i)=>{
     if(document.getElementById(`chk-${i}`)?.checked){
-      state.lancamentos.push({id:nextId(),tipo:item.tipo,desc:item.desc,valor:item.valor,cat:document.getElementById(`cat-sel-${i}`)?.value||item.cat,pessoa:'Casal',data:item.data||nowDate(),origem:'ia'});
+      state.lancamentos.push({id:nextId(),tipo:item.tipo,desc:item.desc,valor:item.valor,cat:document.getElementById(`cat-sel-${i}`)?.value||item.cat,pessoa:document.getElementById(`pessoa-sel-${i}`)?.value||item.pessoa||'Casal',data:item.data||nowDate(),origem:'ia'});
       count++;
     }
   });
@@ -1335,7 +1341,7 @@ BANCOS CADASTRADOS: ${state.bancos.map(b=>b.nome+': R$'+b.saldo.toFixed(0)).join
 RECORRÊNCIAS ATIVAS: ${state.recorrencias.filter(r=>r.ativo).length}`;
   const messages=[...state.chatHistory.slice(-8),{role:'user',content:text}];
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system,messages})});
+    const res=await fetch(IA_PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system,messages})});
     const data=await res.json();
     const reply=data.content?.[0]?.text||'Não consegui processar agora.';
     const t=document.getElementById('typing');if(t){t.textContent=reply;t.id='';}
