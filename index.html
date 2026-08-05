@@ -635,6 +635,7 @@ async function analyzeFile(b64,type,resultEl){
   try{
     const res=await fetch(IA_PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2000,messages:[{role:'user',content:[cb,{type:'text',text:prompt}]}]})});
     const data=await res.json();
+    if(!res.ok||data.error){resultEl.innerHTML=`<div class="alert alert-danger"><i class="ti ti-x"></i><div>Erro ao analisar (HTTP ${res.status}): ${(data.error?.message||data.error||JSON.stringify(data)).toString().slice(0,300)}</div></div>`;return;}
     const parsed=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());
     const items=parsed.lancamentos||[];
     if(!items.length){resultEl.innerHTML=`<div class="alert alert-warning"><i class="ti ti-alert-circle"></i><div>Nenhum lançamento identificado. Tente imagem mais nítida.</div></div>`;return;}
@@ -658,7 +659,7 @@ async function analyzeFile(b64,type,resultEl){
     });
     html+=`<button class="btn btn-primary" style="margin-top:10px" onclick='saveReview(${JSON.stringify(items)})'>Salvar selecionados</button></div>`;
     resultEl.innerHTML=html;
-  }catch(e){resultEl.innerHTML=`<div class="alert alert-danger"><i class="ti ti-x"></i><div>Erro ao analisar. Tente novamente.</div></div>`;}
+  }catch(e){resultEl.innerHTML=`<div class="alert alert-danger"><i class="ti ti-x"></i><div>Erro ao analisar: ${String(e&&e.message||e).slice(0,300)}</div></div>`;}
 }
 
 function saveReview(items){
