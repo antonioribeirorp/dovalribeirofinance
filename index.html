@@ -633,7 +633,7 @@ async function analyzeFile(b64,type,resultEl){
   const prompt=`Identifique TODOS os lançamentos financeiros. Para cada um retorne: desc (max 30 chars), valor (positivo), tipo ("Receita" ou "Despesa"), cat (Moradia/Alimentação/Transporte/Saúde/Lazer/Educação/Investimentos/Financiamento/Outros), data (YYYY-MM-DD, use ${hoje} se ausente), pessoa ("Antônio" ou "Luna" se o nome do titular do cartão/conta aparecer no documento, senão "Casal"). Retorne SOMENTE JSON válido: {"lancamentos":[{"desc":"","valor":0,"tipo":"Despesa","cat":"Outros","data":"${hoje}","pessoa":"Casal"}]}`;
   const cb=type==='pdf'?{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64.split(',')[1]}}:{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64.split(',')[1]}};
   try{
-    const res=await fetch(IA_PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2000,messages:[{role:'user',content:[cb,{type:'text',text:prompt}]}]})});
+    const res=await fetch(IA_PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:8000,messages:[{role:'user',content:[cb,{type:'text',text:prompt}]}]})});
     const data=await res.json();
     if(!res.ok||data.error){resultEl.innerHTML=`<div class="alert alert-danger"><i class="ti ti-x"></i><div>Erro ao analisar (HTTP ${res.status}): ${(data.error?.message||data.error||JSON.stringify(data)).toString().slice(0,300)}</div></div>`;return;}
     const parsed=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());
